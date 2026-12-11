@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Test Academy - Certification</title>
+    <!-- Certificate image banane ke liye library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 20px; background: #f0f4f8; color: #333; }
+        .container { max-width: 600px; margin: 40px auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        .btn { background: #2563eb; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; transition: 0.3s; }
+        .btn:hover { background: #1d4ed8; }
+        
+        /* Certificate Design */
+        #certificate { border: 8px solid #1e3a8a; padding: 40px; background: #fff; margin: 20px auto; width: 90%; max-width: 600px; position: relative; }
+        #certificate::before { content: "🏆"; font-size: 50px; display: block; margin-bottom: 10px; }
+        .cert-title { font-size: 28px; color: #1e3a8a; text-transform: uppercase; letter-spacing: 2px; margin: 0; }
+        .cert-name { font-size: 32px; color: #dc2626; font-family: 'Georgia', serif; margin: 15px 0; border-bottom: 2px solid #ccc; display: inline-block; padding: 0 20px; }
+        .cert-skill { font-size: 22px; color: #1e3a8a; font-weight: bold; }
+        .cert-id { font-size: 14px; color: #666; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<!-- 1. Landing Page -->
+<div class="container" id="landing-page">
+    <h1 id="skill-title">Get Certified</h1>
+    <p>Take a short 5-minute assessment and get your industry-recognized certificate instantly.</p>
+    <ul style="text-align: left; margin: 20px 40px; color: #555;">
+        <li>✅ 100% Online & Free</li>
+        <li>✅ Instant PDF/PNG Certificate</li>
+        <li>✅ Unique Verification ID</li>
+    </ul>
+    <button class="btn" onclick="startQuiz()">Start Free Test</button>
+</div>
+
+<!-- 2. Quiz Page -->
+<div class="container hidden" id="quiz-page">
+    <h2>Medical Lab Fundamentals Test</h2>
+    <p style="text-align: left; font-weight: bold;">Q1: What is the primary function of a hemocytometer?</p>
+    <div style="text-align: left; margin: 20px 0; line-height: 1.8;">
+        <label style="display:block;"><input type="radio" name="q1" value="a"> To measure blood pressure</label>
+        <label style="display:block;"><input type="radio" name="q1" value="b"> To count blood cells manually</label>
+        <label style="display:block;"><input type="radio" name="q1" value="c"> To sterilize lab equipment</label>
+    </div>
+    <button class="btn" onclick="submitQuiz()">Submit & Generate Certificate</button>
+</div>
+
+<!-- 3. Result & Certificate Page -->
+<div class="container hidden" id="result-page">
+    <h2 style="color: #16a34a;">🎉 Congratulations!</h2>
+    <p>You have successfully passed the assessment.</p>
+    
+    <!-- Yeh woh hissa hai jo image banega -->
+    <div id="certificate">
+        <h2 class="cert-title">Certificate of Completion</h2>
+        <p style="margin-top: 20px;">This is to certify that</p>
+        <h3 id="cert-name" class="cert-name">[Candidate Name]</h3>
+        <p>has successfully completed the assessment in</p>
+        <h3 id="cert-skill" class="cert-skill">[Skill Name]</h3>
+        <p class="cert-id">Certificate ID: <span id="cert-id" style="font-weight: bold; color: #000;"></span></p>
+        <p class="cert-id">Date: <span id="cert-date"></span></p>
+    </div>
+    
+    <button class="btn" onclick="downloadCertificate()">⬇ Download Certificate</button>
+    <br><br>
+    <a href="#" onclick="location.reload()" style="color: #2563eb; text-decoration: none;">Take another test</a>
+</div>
+
+<script>
+    // 1. URL se skill_name padhna (Jaise: ?skill_name=Phlebotomy)
+    const urlParams = new URLSearchParams(window.location.search);
+    const skillName = urlParams.get('skill_name') || 'Medical Laboratory Technology';
+    
+    document.getElementById('skill-title').innerText = `Get Certified in ${skillName}`;
+    document.getElementById('cert-skill').innerText = skillName;
+
+    // 2. Quiz shuru karna
+    function startQuiz() {
+        document.getElementById('landing-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+    }
+
+    // 3. Quiz submit karna aur certificate data bharna
+    function submitQuiz() {
+        const name = prompt("Please enter your FULL NAME as you want it on the certificate:");
+        if (!name || name.trim() === "") return alert("Name is required to generate the certificate!");
+
+        document.getElementById('cert-name').innerText = name.toUpperCase();
+        // Unique ID generate karna
+        document.getElementById('cert-id').innerText = 'BTA-' + Math.random().toString(36).substr(2, 8).toUpperCase();
+        document.getElementById('cert-date').innerText = new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+    }
+
+    // 4. Certificate ko Image (PNG) mein convert karke download karna
+    function downloadCertificate() {
+        const certElement = document.getElementById('certificate');
+        html2canvas(certElement, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `Certificate_${skillName.replace(/ /g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
