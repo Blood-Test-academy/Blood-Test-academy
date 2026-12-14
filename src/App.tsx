@@ -5,6 +5,7 @@ import { AppView, IssuedCertificate, Language, SkillTrack } from './types/certif
 import {
   decodeAndStoreCertificateToken,
   getInitialLanguage,
+  lookupCertificateById,
   parseUrlContext,
   resolveInitialTrack,
   saveLanguagePreference,
@@ -16,6 +17,22 @@ import { ResultsView } from './components/ResultsView';
 import { CertificateView } from './components/CertificateView';
 import { VerifyView } from './components/VerifyView';
 
+function resolvePendingPaidCertificate(): IssuedCertificate | null {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('payment') !== 'success') return null;
+
+  const pendingCertId = localStorage.getItem('bta_pending_cert_id');
+  if (!pendingCertId) return null;
+
+  const foundCert = lookupCertificateById(pendingCertId);
+  if (foundCert) {
+    localStorage.setItem(`bta_paid_${foundCert.certificateId}`, 'true');
+    localStorage.removeItem('bta_pending_cert_id');
+    return foundCert;
+  }
+  return null;
+}
+
 export function App() {
   const [urlContext] = useState(() => {
     const ctx = parseUrlContext();
@@ -24,8 +41,12 @@ export function App() {
     }
     return ctx;
   });
-  const initialResolution = resolveInitialTrack(urlContext);
 
+  const [initialPaidCert] = useState<IssuedCertificate | null>(() =>
+    resolvePendingPaidCertificate()
+  );
+
+  const initialResolution = resolveInitialTrack(urlContext);
   const [language, setLanguage] = useState<Language>(() =>
     getInitialLanguage(urlContext.langParam)
   );
@@ -35,13 +56,15 @@ export function App() {
       ? initialResolution.displaySkillTitle
       : null
   );
-
-  const [currentView, setCurrentView] = useState<AppView>(() =>
-    urlContext.verifyParam ? 'verify' : 'landing'
-  );
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    if (initialPaidCert) return 'certificate';
+    return urlContext.verifyParam ? 'verify' : 'landing';
+  });
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, number>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [activeCertificate, setActiveCertificate] = useState<IssuedCertificate | null>(null);
+  const [activeCertificate, setActiveCertificate] = useState<IssuedCertificate | null>(
+    initialPaidCert
+  );
   const [isSamplePreview, setIsSamplePreview] = useState(false);
   const [verifySeedId, setVerifySeedId] = useState<string>(urlContext.verifyParam ?? '');
 
@@ -69,8 +92,7 @@ export function App() {
       ? customUrlSkillTitle
       : localizedSelectedTrack.title;
 
-  const canonicalEnglishSkillTitle =
-    customUrlSkillTitle ?? canonicalSelectedTrack.title;
+  const canonicalEnglishSkillTitle = customUrlSkillTitle ?? canonicalSelectedTrack.title;
 
   const handleChangeLanguage = (nextLang: Language) => {
     setLanguage(nextLang);
@@ -121,7 +143,8 @@ export function App() {
   };
 
   const handlePreviewSampleCertificate = (track: SkillTrack) => {
-    const canonical = SKILL_TRACKS.find((t) => t.id === track.id) ?? canonicalSelectedTrack;
+    const canonical =
+      SKILL_TRACKS.find((t) => t.id === track.id) ?? canonicalSelectedTrack;
     const sampleCert: IssuedCertificate = {
       certificateId: `BTA-${canonical.code}-${new Date().getFullYear()}-SAMPLE`,
       candidateName: 'Sample Candidate Name',
