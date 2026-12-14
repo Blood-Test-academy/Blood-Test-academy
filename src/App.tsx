@@ -5,7 +5,6 @@ import { AppView, IssuedCertificate, Language, SkillTrack } from './types/certif
 import {
   decodeAndStoreCertificateToken,
   getInitialLanguage,
-  lookupCertificateById,
   parseUrlContext,
   resolveInitialTrack,
   saveLanguagePreference,
@@ -21,14 +20,19 @@ function resolvePendingPaidCertificate(): IssuedCertificate | null {
   const params = new URLSearchParams(window.location.search);
   if (params.get('payment') !== 'success') return null;
 
-  const pendingCertId = localStorage.getItem('bta_pending_cert_id');
-  if (!pendingCertId) return null;
+  const rawCert = localStorage.getItem('bta_pending_cert_data');
+  if (!rawCert) return null;
 
-  const foundCert = lookupCertificateById(pendingCertId);
-  if (foundCert) {
-    localStorage.setItem(`bta_paid_${foundCert.certificateId}`, 'true');
-    localStorage.removeItem('bta_pending_cert_id');
-    return foundCert;
+  try {
+    const parsed = JSON.parse(rawCert) as IssuedCertificate;
+    if (parsed && parsed.certificateId) {
+      localStorage.setItem(`bta_paid_${parsed.certificateId}`, 'true');
+      localStorage.removeItem('bta_pending_cert_id');
+      localStorage.removeItem('bta_pending_cert_data');
+      return parsed;
+    }
+  } catch {
+    return null;
   }
   return null;
 }
