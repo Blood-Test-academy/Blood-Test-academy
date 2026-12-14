@@ -15,6 +15,7 @@ import { AssessmentView } from './components/AssessmentView';
 import { ResultsView } from './components/ResultsView';
 import { CertificateView } from './components/CertificateView';
 import { VerifyView } from './components/VerifyView';
+import { AdminPanelView } from './components/AdminPanelView';
 
 function resolvePendingPaidCertificate(): IssuedCertificate | null {
   const params = new URLSearchParams(window.location.search);
@@ -37,6 +38,11 @@ function resolvePendingPaidCertificate(): IssuedCertificate | null {
   return null;
 }
 
+function isAdminUrl(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('admin') === 'bta199';
+}
+
 export function App() {
   const [urlContext] = useState(() => {
     const ctx = parseUrlContext();
@@ -49,6 +55,8 @@ export function App() {
   const [initialPaidCert] = useState<IssuedCertificate | null>(() =>
     resolvePendingPaidCertificate()
   );
+
+  const [isAdminMode, setIsAdminMode] = useState<boolean>(() => isAdminUrl());
 
   const initialResolution = resolveInitialTrack(urlContext);
   const [language, setLanguage] = useState<Language>(() =>
@@ -74,7 +82,7 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentView]);
+  }, [currentView, isAdminMode]);
 
   const localizedTracks = useMemo(
     () => SKILL_TRACKS.map((track) => getLocalizedTrack(track, language)),
@@ -123,6 +131,7 @@ export function App() {
   };
 
   const handleStartAssessment = (track: SkillTrack = localizedSelectedTrack) => {
+    setIsAdminMode(false);
     if (track.id !== selectedTrackId) {
       setSelectedTrackId(track.id);
       setCustomUrlSkillTitle(null);
@@ -141,6 +150,7 @@ export function App() {
   };
 
   const handleCertificateIssued = (cert: IssuedCertificate) => {
+    setIsAdminMode(false);
     setActiveCertificate(cert);
     setIsSamplePreview(false);
     setCurrentView('certificate');
@@ -178,6 +188,7 @@ export function App() {
   };
 
   const handleNavigateLanding = (sectionId?: string) => {
+    setIsAdminMode(false);
     setCurrentView('landing');
     if (sectionId) {
       window.setTimeout(() => {
@@ -190,6 +201,7 @@ export function App() {
   };
 
   const handleOpenVerify = (certId?: string) => {
+    setIsAdminMode(false);
     setVerifySeedId(certId ?? '');
     setCurrentView('verify');
   };
@@ -204,71 +216,80 @@ export function App() {
         onOpenVerify={() => handleOpenVerify()}
       />
 
-      {currentView === 'landing' && (
-        <LandingView
-          tracks={localizedTracks}
-          selectedTrack={localizedSelectedTrack}
-          displaySkillTitle={displaySkillTitle}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-          onSelectTrack={handleSelectTrack}
-          onStartAssessment={handleStartAssessment}
-          onOpenVerify={() => handleOpenVerify()}
-          onPreviewSampleCertificate={handlePreviewSampleCertificate}
+      {isAdminMode ? (
+        <AdminPanelView
+          onGenerateCertificate={handleCertificateIssued}
+          onExitAdmin={() => handleNavigateLanding()}
         />
-      )}
+      ) : (
+        <>
+          {currentView === 'landing' && (
+            <LandingView
+              tracks={localizedTracks}
+              selectedTrack={localizedSelectedTrack}
+              displaySkillTitle={displaySkillTitle}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              onSelectTrack={handleSelectTrack}
+              onStartAssessment={handleStartAssessment}
+              onOpenVerify={() => handleOpenVerify()}
+              onPreviewSampleCertificate={handlePreviewSampleCertificate}
+            />
+          )}
 
-      {currentView === 'assessment' && (
-        <AssessmentView
-          track={localizedSelectedTrack}
-          displaySkillTitle={displaySkillTitle}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-          onComplete={handleAssessmentComplete}
-          onExit={() => handleNavigateLanding()}
-        />
-      )}
+          {currentView === 'assessment' && (
+            <AssessmentView
+              track={localizedSelectedTrack}
+              displaySkillTitle={displaySkillTitle}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              onComplete={handleAssessmentComplete}
+              onExit={() => handleNavigateLanding()}
+            />
+          )}
 
-      {currentView === 'results' && (
-        <ResultsView
-          track={localizedSelectedTrack}
-          canonicalEnglishSkillTitle={canonicalEnglishSkillTitle}
-          displaySkillTitle={displaySkillTitle}
-          canonicalEnglishDomainLabel={canonicalSelectedTrack.domainLabel}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-          answers={assessmentAnswers}
-          elapsedSeconds={elapsedSeconds}
-          onRetake={() => handleStartAssessment(localizedSelectedTrack)}
-          onCertificateIssued={handleCertificateIssued}
-          onBackToTracks={() => handleNavigateLanding('tracks')}
-        />
-      )}
+          {currentView === 'results' && (
+            <ResultsView
+              track={localizedSelectedTrack}
+              canonicalEnglishSkillTitle={canonicalEnglishSkillTitle}
+              displaySkillTitle={displaySkillTitle}
+              canonicalEnglishDomainLabel={canonicalSelectedTrack.domainLabel}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              answers={assessmentAnswers}
+              elapsedSeconds={elapsedSeconds}
+              onRetake={() => handleStartAssessment(localizedSelectedTrack)}
+              onCertificateIssued={handleCertificateIssued}
+              onBackToTracks={() => handleNavigateLanding('tracks')}
+            />
+          )}
 
-      {currentView === 'certificate' && activeCertificate && (
-        <CertificateView
-          certificate={activeCertificate}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-          isSamplePreview={isSamplePreview}
-          onStartFromPreview={() => handleStartAssessment(localizedSelectedTrack)}
-          onVerifyId={(id) => handleOpenVerify(id)}
-          onBackToTracks={() => handleNavigateLanding('tracks')}
-        />
-      )}
+          {currentView === 'certificate' && activeCertificate && (
+            <CertificateView
+              certificate={activeCertificate}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              isSamplePreview={isSamplePreview}
+              onStartFromPreview={() => handleStartAssessment(localizedSelectedTrack)}
+              onVerifyId={(id) => handleOpenVerify(id)}
+              onBackToTracks={() => handleNavigateLanding('tracks')}
+            />
+          )}
 
-      {currentView === 'verify' && (
-        <VerifyView
-          initialCertId={verifySeedId}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-          onBackToTracks={() => handleNavigateLanding()}
-          onViewFullCertificate={(cert) => {
-            setActiveCertificate(cert);
-            setIsSamplePreview(false);
-            setCurrentView('certificate');
-          }}
-        />
+          {currentView === 'verify' && (
+            <VerifyView
+              initialCertId={verifySeedId}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              onBackToTracks={() => handleNavigateLanding()}
+              onViewFullCertificate={(cert) => {
+                setActiveCertificate(cert);
+                setIsSamplePreview(false);
+                setCurrentView('certificate');
+              }}
+            />
+          )}
+        </>
       )}
     </div>
   );
