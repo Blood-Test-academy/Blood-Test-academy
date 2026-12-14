@@ -26,7 +26,6 @@ interface CertificateViewProps {
   onBackToTracks: () => void;
 }
 
-// Yahan apna asli SuperProfile payment link paste karein:
 const SUPERPROFILE_PAYMENT_URL = 'https://superprofile.bio/vp/blood-test-academy';
 
 export const CertificateView: React.FC<CertificateViewProps> = ({
@@ -45,7 +44,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  // Payment unlock state (localStorage aur URL ?payment=success se check karega)
   const storageKey = `bta_paid_${certificate.certificateId}`;
   const [isPaid, setIsPaid] = useState<boolean>(() => {
     if (isSamplePreview) return true;
@@ -59,7 +57,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
   const t = UI_TRANSLATIONS[language].certificate;
 
-  // Percentage calculation (agar certificate object mein percentage na ho to score se nikalega)
   const score = (certificate as any).score ?? 10;
   const totalQuestions = (certificate as any).totalQuestions ?? 10;
   const percentage =
@@ -71,7 +68,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     if (params.get('payment') === 'success' && !isSamplePreview) {
       localStorage.setItem(storageKey, 'true');
       setIsPaid(true);
-      // URL clean kar dein
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [isSamplePreview, storageKey]);
@@ -88,8 +84,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   }, []);
 
   const handlePayNow = () => {
-    // Payment ke liye jaane se pehle current certificate ID save karein
     localStorage.setItem('bta_pending_cert_id', certificate.certificateId);
+    localStorage.setItem('bta_pending_cert_data', JSON.stringify(certificate));
     window.location.href = SUPERPROFILE_PAYMENT_URL;
   };
 
@@ -143,7 +139,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           <LanguageToggle language={language} onChangeLanguage={onChangeLanguage} />
         </div>
 
-        {/* Congratulations + Percentage Banner (Bina blur ke clear dikhega) */}
+        {/* Congratulations + Percentage Banner */}
         {!isSamplePreview && (
           <div className="no-print bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-xl p-5 sm:p-6 mb-6 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -178,7 +174,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </div>
         )}
 
-        {/* Action Header (hidden when printing) */}
+        {/* Action Header */}
         <div className="no-print bg-white border border-slate-200 rounded-xl p-5 sm:p-6 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
