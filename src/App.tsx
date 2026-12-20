@@ -83,6 +83,21 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentView, isAdminMode]);
+useEffect(() => {
+    if (!initialPaidCert) return;
+
+    const trackedKey = `bta_purchase_tracked_${initialPaidCert.certificateId}`;
+    if (localStorage.getItem(trackedKey)) return;
+
+    if (typeof window !== 'undefined' && (window as any).fbq) {
+      (window as any).fbq('track', 'Purchase', {
+        value: 199.00,
+        currency: 'INR',
+        content_name: initialPaidCert.skillTitle,
+      });
+      localStorage.setItem(trackedKey, 'true');
+    }
+  }, [initialPaidCert]);  
 
   const localizedTracks = useMemo(
     () => SKILL_TRACKS.map((track) => getLocalizedTrack(track, language)),
