@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle, Award, CheckCircle2, ChevronDown, ChevronUp, RotateCcw, XCircle } from 'lucide-react';
 import { IssuedCertificate, Language, SkillTrack } from '../types/certification';
-import { generateCertificateId, getGradeLabel, saveCertificate } from '../utils/registry';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { LanguageToggle } from './LanguageToggle';
 
@@ -14,30 +13,18 @@ interface ResultsViewProps {
 
 export const ResultsView: React.FC<ResultsViewProps> = (props) => {
   const { track, canonicalEnglishSkillTitle, displaySkillTitle, canonicalEnglishDomainLabel,
-    language, onChangeLanguage, answers, elapsedSeconds, onRetake, onCertificateIssued, onBackToTracks } = props;
+    language, onChangeLanguage, answers, elapsedSeconds, onRetake, onBackToTracks } = props;
   const t = UI_TRANSLATIONS[language].results;
   const totalQuestions = track.questions.length;
   const correctCount = track.questions.reduce((sum, q) => sum + (answers[q.id] === q.correctIndex ? 1 : 0), 0);
   const percentage = Math.round((correctCount / totalQuestions) * 100);
   const passed = percentage >= track.passPercentage;
   const [showExplanations, setShowExplanations] = useState(!passed);
-  const [continuing, setContinuing] = useState(false);
   const duration = `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`;
 
   const continueToCertificate = () => {
-    if (!passed || continuing) return;
-    setContinuing(true);
-    const now = new Date();
-    const certificate: IssuedCertificate = {
-      certificateId: generateCertificateId(track.code),
-      candidateName: 'Certificate Holder', email: '', affiliation: '', role: '',
-      skillTitle: canonicalEnglishSkillTitle, domainLabel: canonicalEnglishDomainLabel,
-      trackCode: track.code, score: correctCount, totalQuestions, percentage,
-      gradeLabel: getGradeLabel(percentage), issuedAtIso: now.toISOString(),
-      issuedDateFormatted: now.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
-    };
-    saveCertificate(certificate);
-    onCertificateIssued(certificate);
+    if (!passed) return;
+    window.location.href = 'https://blood-test-academy.github.io/brain/';
   };
 
   return <main className="min-h-[calc(100vh-4rem)] bg-slate-50 py-10">
@@ -59,8 +46,8 @@ export const ResultsView: React.FC<ResultsViewProps> = (props) => {
           </div>
         </div>
         {passed ? <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div><h2 className="font-display text-lg font-bold text-slate-900">Your certificate is ready</h2><p className="text-sm text-slate-600 mt-1">Continue to view the certificate payment option. No personal details are required to see your score.</p></div>
-          <button type="button" onClick={continueToCertificate} disabled={continuing} className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"><Award className="w-4 h-4" /><span>{continuing ? 'Please wait…' : 'Get Certificate · ₹199'}</span></button>
+          <div><h2 className="font-display text-lg font-bold text-slate-900">You passed the assessment</h2><p className="text-sm text-slate-600 mt-1">Open the separate Certificate Engine to enter your details and create your certificate.</p></div>
+          <button type="button" onClick={continueToCertificate} disabled={continuing} className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"><Award className="w-4 h-4" /><span>Open Certificate Engine</span></button>
         </div> : <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" onClick={onRetake} className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"><RotateCcw className="w-4 h-4" /><span>{t.retakeAssessment}</span></button>
           <button type="button" onClick={onBackToTracks} className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg">{t.browseTracks}</button>
