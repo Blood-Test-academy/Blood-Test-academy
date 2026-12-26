@@ -12,7 +12,7 @@ interface ResultsViewProps {
 }
 
 export const ResultsView: React.FC<ResultsViewProps> = (props) => {
-  const { track, canonicalEnglishSkillTitle, displaySkillTitle, canonicalEnglishDomainLabel,
+  const { track, displaySkillTitle,
     language, onChangeLanguage, answers, elapsedSeconds, onRetake, onBackToTracks } = props;
   const t = UI_TRANSLATIONS[language].results;
   const totalQuestions = track.questions.length;
@@ -47,7 +47,7 @@ export const ResultsView: React.FC<ResultsViewProps> = (props) => {
         </div>
         {passed ? <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div><h2 className="font-display text-lg font-bold text-slate-900">You passed the assessment</h2><p className="text-sm text-slate-600 mt-1">Open the separate Certificate Engine to enter your details and create your certificate.</p></div>
-          <button type="button" onClick={continueToCertificate} disabled={continuing} className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"><Award className="w-4 h-4" /><span>Open Certificate Engine</span></button>
+          <button type="button" onClick={continueToCertificate} className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer whitespace-nowrap"><Award className="w-4 h-4" /><span>Open Certificate Engine</span></button>
         </div> : <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" onClick={onRetake} className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"><RotateCcw className="w-4 h-4" /><span>{t.retakeAssessment}</span></button>
           <button type="button" onClick={onBackToTracks} className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg">{t.browseTracks}</button>
