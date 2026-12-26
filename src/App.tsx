@@ -17,27 +17,6 @@ import { CertificateView } from './components/CertificateView';
 import { VerifyView } from './components/VerifyView';
 import { AdminPanelView } from './components/AdminPanelView';
 
-function resolvePendingPaidCertificate(): IssuedCertificate | null {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('payment') !== 'success') return null;
-
-  const rawCert = localStorage.getItem('bta_pending_cert_data');
-  if (!rawCert) return null;
-
-  try {
-    const parsed = JSON.parse(rawCert) as IssuedCertificate;
-    if (parsed && parsed.certificateId) {
-      localStorage.setItem(`bta_paid_${parsed.certificateId}`, 'true');
-      localStorage.removeItem('bta_pending_cert_id');
-      localStorage.removeItem('bta_pending_cert_data');
-      return parsed;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function isAdminUrl(): boolean {
   const params = new URLSearchParams(window.location.search);
   return params.get('admin') === 'bta199';
@@ -52,9 +31,6 @@ export function App() {
     return ctx;
   });
 
-  const [initialPaidCert] = useState<IssuedCertificate | null>(() =>
-    resolvePendingPaidCertificate()
-  );
 
   const [isAdminMode, setIsAdminMode] = useState<boolean>(() => isAdminUrl());
 
@@ -69,13 +45,12 @@ export function App() {
       : null
   );
   const [currentView, setCurrentView] = useState<AppView>(() => {
-    if (initialPaidCert) return 'certificate';
     return urlContext.verifyParam ? 'verify' : 'landing';
   });
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, number>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [activeCertificate, setActiveCertificate] = useState<IssuedCertificate | null>(
-    initialPaidCert
+    null
   );
   const [isSamplePreview, setIsSamplePreview] = useState(false);
   const [verifySeedId, setVerifySeedId] = useState<string>(urlContext.verifyParam ?? '');
@@ -83,23 +58,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentView, isAdminMode]);
-useEffect(() => {
-    if (!initialPaidCert) return;
-
-    const trackedKey = `bta_purchase_tracked_${initialPaidCert.certificateId}`;
-    if (localStorage.getItem(trackedKey)) return;
-
-    if (typeof window !== 'undefined' && (window as any).fbq) {
-      (window as any).fbq('track', 'Purchase', {
-        value: 199.00,
-        currency: 'INR',
-        content_name: initialPaidCert.skillTitle,
-      });
-      localStorage.setItem(trackedKey, 'true');
-    }
-  }, [initialPaidCert]);  
-
-  const localizedTracks = useMemo(
+const localizedTracks = useMemo(
     () => SKILL_TRACKS.map((track) => getLocalizedTrack(track, language)),
     [language]
   );
