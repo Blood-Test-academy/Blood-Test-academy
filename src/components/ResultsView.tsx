@@ -24,7 +24,7 @@ export const ResultsView: React.FC<ResultsViewProps> = (props) => {
 
   const continueToCertificate = () => {
     if (!passed) return;
-    window.open('https://blood-test-academy.github.io/brain/', '_blank', 'noopener,noreferrer');
+    window.location.href = 'https://blood-test-academy.github.io/brain/';
   };
 
   return <main className="min-h-[calc(100vh-4rem)] bg-slate-50 py-10">
