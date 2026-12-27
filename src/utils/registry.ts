@@ -3,6 +3,8 @@ import { SKILL_TRACKS } from '../data/tracks';
 
 const STORAGE_KEY = 'bta_issued_certificates_v1';
 const LANG_STORAGE_KEY = 'bta_language_v1';
+const SUPABASE_URL = 'https://moyabjkzbvmbbmhzocyl.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_z64_PjvocqLs7c6qycelOg_NPz7Bg8Q';
 
 const SEED_CERTIFICATES: IssuedCertificate[] = [
   {
@@ -155,6 +157,27 @@ export function findCertificateById(certId: string): IssuedCertificate | null {
   return (
     getAllCertificates().find((c) => c.certificateId.toUpperCase() === normalized) ?? null
   );
+}
+
+export async function findSharedCertificateById(certId: string): Promise<IssuedCertificate | null> {
+  const normalized = certId.trim().toUpperCase();
+  if (!normalized) return null;
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/certificates?select=*&certificate_id=eq.${encodeURIComponent(normalized)}&limit=1`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+  });
+  if (!response.ok) throw new Error('Shared registry request failed');
+  const rows = await response.json() as Array<Record<string, unknown>>;
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    certificateId: String(row.certificate_id), candidateName: String(row.candidate_name), email: '',
+    affiliation: String(row.affiliation ?? ''), role: String(row.role ?? ''),
+    skillTitle: String(row.skill_title), domainLabel: String(row.domain_label ?? ''),
+    trackCode: String(row.track_code ?? ''), score: Number(row.score ?? 0),
+    totalQuestions: Number(row.total_questions ?? 0), percentage: Number(row.percentage ?? 0),
+    gradeLabel: String(row.grade_label ?? ''), issuedAtIso: String(row.issued_at ?? ''),
+    issuedDateFormatted: String(row.issued_date ?? ''),
+  };
 }
 
 export function generateCertificateId(trackCode: string): string {
