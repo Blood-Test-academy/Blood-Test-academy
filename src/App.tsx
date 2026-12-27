@@ -3,7 +3,6 @@ import { SKILL_TRACKS } from './data/tracks';
 import { getLocalizedTrack } from './data/tracksHindi';
 import { AppView, IssuedCertificate, Language, SkillTrack } from './types/certification';
 import {
-  decodeAndStoreCertificateToken,
   getInitialLanguage,
   parseUrlContext,
   resolveInitialTrack,
@@ -25,9 +24,6 @@ function isAdminUrl(): boolean {
 export function App() {
   const [urlContext] = useState(() => {
     const ctx = parseUrlContext();
-    if (ctx.verifyParam && ctx.certDataParam) {
-      decodeAndStoreCertificateToken(ctx.verifyParam, ctx.certDataParam);
-    }
     return ctx;
   });
 
