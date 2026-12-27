@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -7,7 +7,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { IssuedCertificate, Language } from '../types/certification';
-import { findCertificateById, getAllCertificates } from '../utils/registry';
+import { findCertificateById, getAllCertificates, findSharedCertificateById } from '../utils/registry';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { CertificateDocument } from './CertificateDocument';
 import { LanguageToggle } from './LanguageToggle';
@@ -29,24 +29,37 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
 }) => {
   const [query, setQuery] = useState(initialCertId);
   const [searchedId, setSearchedId] = useState(initialCertId);
-  const [result, setResult] = useState<IssuedCertificate | null>(() =>
-    initialCertId ? findCertificateById(initialCertId) : null
-  );
+  const [result, setResult] = useState<IssuedCertificate | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const t = UI_TRANSLATIONS[language].verify;
   const recentCertificates = getAllCertificates().slice(0, 4);
+
+  const lookup = async (certId: string) => {
+    const cleaned = certId.trim();
+    if (!cleaned) { setResult(null); setLoading(false); return; }
+    setLoading(true);
+    try {
+      const shared = await findSharedCertificateById(cleaned);
+      setResult(shared ?? findCertificateById(cleaned));
+    } catch {
+      setResult(findCertificateById(cleaned));
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { if (initialCertId) void lookup(initialCertId); }, [initialCertId]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = query.trim();
     setSearchedId(cleaned);
-    setResult(cleaned ? findCertificateById(cleaned) : null);
+    void lookup(cleaned);
   };
 
   const handleQuickLookup = (certId: string) => {
     setQuery(certId);
     setSearchedId(certId);
-    setResult(findCertificateById(certId));
+    void lookup(certId);
   };
 
   return (
@@ -107,7 +120,9 @@ export const VerifyView: React.FC<VerifyViewProps> = ({
           {/* Search Outcome */}
           {searchedId && (
             <div className="mt-6 pt-6 border-t border-slate-200">
-              {result ? (
+              {loading ? (
+                <p className="text-sm text-slate-600">Checking shared certificate registry…</p>
+              ) : result ? (
                 <div className="space-y-6">
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
